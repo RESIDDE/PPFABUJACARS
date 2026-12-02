@@ -4,7 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   AreaChart, Area, PieChart, Pie, Cell, Legend
 } from "recharts";
-import { isSameWeek, isSameMonth, subMonths } from "date-fns";
+import { isSameWeek, isSameMonth, subMonths, format } from "date-fns";
 import { Printer, Download, Loader2 } from "lucide-react";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
@@ -44,6 +44,19 @@ export default function Reports() {
     queryFn: async (): Promise<any> => {
       const { data } = await supabase.from("expenses").select("expense_date, amount");
       return data ?? [];
+    },
+  });
+
+  // PPF material shipments count as business expenses (dated by ship date)
+  const { data: shipmentsRaw = [] } = useQuery({
+    queryKey: ["reports-shipments"],
+    queryFn: async (): Promise<any> => {
+      const { data, error } = await supabase.from("material_shipments").select("shipped_at, total_cost");
+      if (error) return []; // table not created yet
+      return (data ?? []).map((s: any) => ({
+        expense_date: format(new Date(s.shipped_at), "yyyy-MM-dd"),
+        amount: Number(s.total_cost) || 0,
+      }));
     },
   });
 
@@ -103,7 +116,7 @@ export default function Reports() {
 
   const rawOrdersToUse = ordersDataRaw.length > 0 ? ordersDataRaw : mappedInvoices;
   const ordersData = rawOrdersToUse.filter((o: any) => filterByDate(o.created_at || o.intake_date));
-  const expensesData = expensesRaw.filter((e: any) => filterByDate(e.expense_date || e.created_at));
+  const expensesData = [...expensesRaw, ...shipmentsRaw].filter((e: any) => filterByDate(e.expense_date || e.created_at));
   const customersData = customersDataRaw.filter((c: any) => filterByDate(c.created_at));
 
   // Financials by date (Revenue & Expenses)

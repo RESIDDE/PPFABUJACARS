@@ -204,6 +204,51 @@ export interface Database {
           }
         ];
       };
+      shipment_countries: {
+        Row: {
+          id: string;
+          name: string;
+          created_at: string;
+        };
+        Insert: { name: string; id?: string; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shipment_countries"]["Insert"]>;
+        Relationships: [];
+      };
+      material_shipments: {
+        Row: {
+          id: string;
+          country_id: string;
+          reference_no: string | null;
+          shipped_by: string;
+          carrier: string | null;
+          shipping_method: string | null;
+          shipped_at: string;
+          arrived_at: string | null;
+          received_by: string | null;
+          items: Json;
+          materials_cost: number;
+          shipping_cost: number;
+          customs_cost: number;
+          other_cost: number;
+          total_cost: number;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Omit<
+          Database["public"]["Tables"]["material_shipments"]["Row"],
+          "id" | "created_at" | "updated_at" >> & { country_id: string; shipped_by: string; shipped_at: string };
+        Update: Partial<Database["public"]["Tables"]["material_shipments"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "material_shipments_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "shipment_countries"
+            referencedColumns: ["id"]
+          }
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Receipt, Pencil, Trash2, Calendar as CalendarIcon, Car, TrendingUp, TrendingDown, DollarSign, Printer, Download, FileText, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Plus, Search, Receipt, Ship, Pencil, Trash2, Calendar as CalendarIcon, Car, TrendingUp, TrendingDown, DollarSign, Printer, Download, FileText, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate, confirmDelete } from "@/lib/utils";
 import { Pagination } from "@/components/ui/pagination";
+import ShipmentsPanel from "@/components/ShipmentsPanel";
+import { useSearchParams } from "react-router-dom";
 // @ts-ignore
 import html2canvas from "html2canvas";
 
@@ -119,6 +121,10 @@ const AmountInput = ({ value, onChange, placeholder = "0" }: { value: number | u
 };
 
 export default function Expenses() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get("tab") === "shipments" ? "shipments" : "general";
+  const setView = (v: "general" | "shipments") =>
+    setSearchParams(v === "shipments" ? { tab: "shipments" } : {}, { replace: true });
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -513,15 +519,40 @@ export default function Expenses() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Expenses</h1>
-          <p className="text-sm text-muted-foreground mt-1">Track job and vehicle expenses</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {view === "shipments" ? "PPF material shipments by country of origin" : "Track job and vehicle expenses"}
+          </p>
         </div>
+        {view === "general" && (
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setReportOpen(true)} title="Export Report">
             <FileText className="h-4 w-4 mr-2" /> Export Report
           </Button>
           <Button onClick={openAdd}><Plus className="h-4 w-4 mr-2 hidden sm:inline" /> Add Expense</Button>
         </div>
+        )}
       </div>
+
+      {/* View switch */}
+      <div className="inline-flex rounded-lg border border-border bg-muted/40 p-1">
+        {([
+          ["general", "General Expenses", Receipt],
+          ["shipments", "PPF Shipments", Ship],
+        ] as const).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            onClick={() => setView(key)}
+            className={`flex items-center gap-2 rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              view === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </button>
+        ))}
+      </div>
+
+      {view === "shipments" ? <ShipmentsPanel /> : (
+      <>
 
       {/* Dashboard KPI Cards */}
       <div className="grid gap-4 md:grid-cols-2">
@@ -725,6 +756,9 @@ export default function Expenses() {
             <Pagination page={page} totalPages={totalPages} totalItems={expenses.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
           </div>
         </>
+      )}
+
+      </>
       )}
 
       {/* FORM DIALOG */}
